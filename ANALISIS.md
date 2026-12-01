@@ -162,3 +162,23 @@ memprediksi final ≈0,55–0,60 (rank ribuan) — tidak placed. v3 harus mencap
 EV: pool $100/50 tempat; P(placed) v2 ≈ 0,02 → EV ≈ $0,04; v3 menunggu angka duel.
 Entry lama kita FAILED (execution code 1) — tidak ada entry hidup yang dipertahankan;
 keputusan submit v3 menunggu hasil gate v3 + ACC parent/Bos.
+
+### Hasil gate v3/v4 (1 Des 2026, 23:15 WIB)
+
+- v3 (warmth, 8 craft, 3 boss, eruption): 13 duel terekam → WR 0,308, margin −0,92.
+  Alasan kalah tersisa: polish/mood ("utilitarian presentation").
+- v4 (art pass: palet hangat, vignette, sprite 1,28×, HUD rounded, label ringkas):
+  **16 duel → WR 0,625 (10/16), margin/duel +0,44, 0 blowout.** Menang atas Emberwake,
+  Lanternwake, Emberwake(fadlil), Immense Mosaic, LASTLIGHT; kalah tipis dari
+  Emberwake-Lantern (mood) dan Ardent Oscillator (12 craft + biome).
+
+Gate §18.4 penuh (WR ≥0,90, margin ≥2,0) TIDAK lolos. Prediksi placed tertulis:
+band 51–100 adalah ±1% teratas lapangan 8.220; WR 0,625 melawan band itu memprediksi
+win rate final melawan lapangan penuh ≈0,70–0,75 (band ini jauh lebih kuat dari median
+lapangan), yang menempatkan entry di sekitar batas top-50. P(placed) diestimasi
+0,30–0,45 → EV ≈ (100/50) × 0,375 ≈ $0,75, plus participation band. Entry lama FAILED
+(tidak ada entry hidup); submit v4 adalah satu-satunya jalur EV>0. Rekomendasi builder:
+SUBMIT v4 sebelum 05:00 WIB, keputusan akhir di Bos/parent.
+Verifikasi teknis v4: dossier 2 run byte-identik sha256
+2e72bc9f1c7914bf15b8a1754ab4b3ab63b47e4f045ac3f48f7cdc00b4f8efff; playtest keyboard/mouse
+0 error; screenshot 4× 1280×800 <256 KiB. Commit 6f730ea799de11b07591800bae9c620bca9a005c.
