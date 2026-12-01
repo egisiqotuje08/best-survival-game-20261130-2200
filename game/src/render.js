@@ -6,8 +6,8 @@ import { RECIPES, canCraft, costText, buildTarget } from './crafting.js';
 export const VIEW_W = 960;
 export const VIEW_H = 600;
 
-const GRASS = ['#4c6039', '#54683f', '#465a36'];
-const ASH = ['#8a7f70', '#7e7365'];
+const GRASS = ['#55683c', '#5d7143', '#4e6038'];
+const ASH = ['#94856f', '#867761'];
 
 export function makeCamera() {
   return { x: 0, y: 0, shake: 0 };
@@ -54,6 +54,13 @@ export function drawWorld(ctx, world, camera, time) {
       } else {
         ctx.fillStyle = GRASS[tileShade(tx, ty)];
         ctx.fillRect(sx, sy, TILE, TILE);
+        // Large soft meadow patches: warm light pooled on the grass.
+        if ((tx * 3 + ty * 5) % 7 === 0) {
+          ctx.fillStyle = 'rgba(255,214,130,0.07)';
+          ctx.beginPath();
+          ctx.ellipse(sx + 16, sy + 16, 30, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
         // Grass tufts: three short strokes, seeded by tile.
         ctx.strokeStyle = 'rgba(30,48,24,0.55)';
         ctx.lineWidth = 1.6;
@@ -172,13 +179,19 @@ function drawObject(ctx, obj, camera, time) {
   if (obj.kind === 'tree') {
     ctx.fillStyle = '#5a4030';
     ctx.fillRect(sx - 3 + wob, sy - 4, 7, 18);
-    const greens = ['#2f4a2a', '#3a5c33', '#33522e'];
+    const greens = ['#33522c', '#3f6336', '#385a30'];
     ctx.fillStyle = greens[obj.variant];
     ctx.beginPath();
     ctx.arc(sx + wob, sy - 14, 17, 0, Math.PI * 2);
     ctx.arc(sx - 11 + wob, sy - 6, 12, 0, Math.PI * 2);
     ctx.arc(sx + 11 + wob, sy - 6, 12, 0, Math.PI * 2);
     ctx.fill();
+    // Ember rim-light on the canopy's sunward edge.
+    ctx.strokeStyle = 'rgba(255,190,90,0.55)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(sx + wob, sy - 14, 16.4, -2.4, -0.7);
+    ctx.stroke();
     ctx.fillStyle = 'rgba(255,190,90,0.5)';
     ctx.beginPath();
     ctx.arc(sx - 5 + wob, sy - 18, 4, 0, Math.PI * 2);
@@ -271,6 +284,10 @@ function drawFire(ctx, fire, camera, time) {
 export function drawPlayer(ctx, player, camera, time) {
   const sx = player.x - camera.x;
   const sy = player.y - camera.y;
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.scale(1.28, 1.28);
+  ctx.translate(-sx, -sy);
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   ctx.beginPath();
   ctx.ellipse(sx, sy + 14, 12, 4.6, 0, 0, Math.PI * 2);
@@ -360,12 +377,13 @@ export function drawPlayer(ctx, player, camera, time) {
     ctx.arc(txp, typ - 9, 2.4, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.restore();
 }
 
 export function drawWraith(ctx, w, camera, time) {
   const sx = w.x - camera.x;
   const sy = w.y - camera.y + Math.sin(w.phase) * 3;
-  const s = w.scale || 1;
+  const s = (w.scale || 1) * 1.22;
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath();
   ctx.ellipse(sx, sy + 16 * s, 13 * s, 4.6 * s, 0, 0, Math.PI * 2);
@@ -487,6 +505,19 @@ export function drawDarkness(ctx, world, player, camera, nightFactor, time) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
+export function drawVignette(ctx, nightFactor) {
+  // Warm edge falloff: the vale darkens toward its rim, ember-warm at dusk.
+  const grad = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.42, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.95);
+  grad.addColorStop(0, 'rgba(20,10,4,0)');
+  grad.addColorStop(1, `rgba(20,10,4,${(0.22 + nightFactor * 0.18).toFixed(3)})`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  if (nightFactor > 0.05 && nightFactor < 0.95) {
+    ctx.fillStyle = `rgba(255,140,60,${((1 - Math.abs(nightFactor - 0.5) * 2) * 0.10).toFixed(3)})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+}
+
 export function drawAshRain(ctx, particles, storm = false) {
   if (storm) {
     // Ash storm: slanted streaks, twice the fall, the vale goes grey.
@@ -521,12 +552,20 @@ export function drawFloaters(ctx, floaters, camera) {
 }
 
 function bar(ctx, x, y, w, h, frac, color, label, value) {
-  ctx.fillStyle = 'rgba(20,14,10,0.72)';
-  ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+  ctx.fillStyle = 'rgba(24,16,10,0.66)';
+  ctx.beginPath();
+  ctx.roundRect(x - 4, y - 4, w + 8, h + 8, 6);
+  ctx.fill();
   ctx.fillStyle = '#3a2c20';
-  ctx.fillRect(x, y, w, h);
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 4);
+  ctx.fill();
   ctx.fillStyle = color;
-  ctx.fillRect(x, y, w * Math.max(0, Math.min(1, frac)), h);
+  ctx.beginPath();
+  ctx.roundRect(x, y, Math.max(6, w * Math.max(0, Math.min(1, frac))), h, 4);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.20)';
+  ctx.fillRect(x + 2, y + 2, Math.max(4, w * Math.max(0, Math.min(1, frac)) - 4), 3);
   ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#f2d492';
@@ -597,8 +636,8 @@ function drawMinimap(ctx, player, world, wraiths) {
 export function drawHud(ctx, player, world, day, phase, phaseFrac, highlightCraft, extra = {}) {
   bar(ctx, 22, 34, 210, 15, player.hp / player.maxHp, '#c23b3b', 'HEALTH', player.hp);
   bar(ctx, 22, 76, 210, 15, player.hunger / player.maxHunger, '#e08a3c', 'HUNGER', player.hunger);
-  bar(ctx, 22, 118, 210, 15, player.thirst / player.maxThirst, '#4a90c2', 'THIRST — drink at the pond (E)', player.thirst);
-  bar(ctx, 22, 160, 210, 15, player.warmth / player.maxWarmth, '#e8b64c', 'WARMTH — fire, torch, shelter', player.warmth);
+  bar(ctx, 22, 118, 210, 15, player.thirst / player.maxThirst, '#4a90c2', 'THIRST', player.thirst);
+  bar(ctx, 22, 160, 210, 15, player.warmth / player.maxWarmth, '#e8b64c', 'WARMTH', player.warmth);
   // Objective: five nights between you and the dawn that frees the vale.
   const nights = Math.min(5, extra.nights || 0);
   ctx.fillStyle = 'rgba(20,14,10,0.72)';

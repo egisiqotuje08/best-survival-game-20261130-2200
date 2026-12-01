@@ -10,7 +10,7 @@ import { makeAudio } from './audio.js';
 import {
   VIEW_W, VIEW_H, makeCamera, updateCamera, drawWorld, drawPlayer, drawWraith,
   drawDarkness, drawAshRain, drawFloaters, drawHud, drawTitle, drawDeath, drawWin,
-  drawSnares, drawBuildPreview, craftPanelRects,
+  drawSnares, drawBuildPreview, drawVignette, craftPanelRects,
 } from './render.js';
 
 const canvas = document.getElementById('game');
@@ -113,7 +113,7 @@ function handleEvents() {
     }
     if (e.type === 'shed') {
       wraiths.push(makeWraith(e.wx, e.wy, rng, day));
-      addFloater('THE ASHMOTHER SHEDS A WRAITHLET', e.x, e.y, '#c9a8e8');
+      addFloater('WRAITHLET SHED!', e.x, e.y, '#c9a8e8');
     }
     if (e.type === 'death') {
       state = 'dead';
@@ -235,6 +235,7 @@ function draw() {
   ].sort((a, b) => a.y - b.y);
   for (const a of actors) a.draw();
   drawDarkness(ctx, world, player, cam, nightFactor(cycleT), time);
+  drawVignette(ctx, nightFactor(cycleT));
   drawAshRain(ctx, ash, storm);
   drawFloaters(ctx, floaters, cam);
   const [phase, frac] = phaseOf(cycleT);
