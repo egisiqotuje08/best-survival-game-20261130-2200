@@ -110,3 +110,11 @@ Cinderfen) — mitigasi uji lokal 2× + check 0 failed sebelum submit.
 Estimasi peluang: diisi setelah duel vs starter (basis: 50/8.220 = 0,6% acak; duel 2-0
 margin 5 atas house #2 = dev rate tinggi, cut 200 realistis; top-50 butuh menang Swiss —
 tidak diklaim pasti).
+
+## Estimasi band reward (data API 19:15 WIB 1 Des)
+
+Participation reward per band: contoh 242/532 = $0,016; top band $0,002+; tail ≈ $0.
+Artinya di luar 50 tempat hadiah, band peringkat masih membayar receh — EV survival
+per persentil tipis (8.220 field / $100 pot): nilai nyata hanya di top-50 ($1–$20) +
+band atas ±$0,002–0,016. Prioritas usaha: amankan submit survival malam ini (deadline
+05:00), lalu alokasi usaha utama ke melody (band EV lebih baik: 971 field / $10 / 8 tempat).
