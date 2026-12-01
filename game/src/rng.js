@@ -19,3 +19,7 @@ export function rngInt(rng, lo, hi) {
 export function rngPick(rng, list) {
   return list[Math.floor(rng() * list.length)];
 }
+
+export function rngChance(rng, probability) {
+  return rng() < probability;
+}

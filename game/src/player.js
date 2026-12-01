@@ -14,7 +14,12 @@ export function makePlayer(x, y) {
 
 export function updatePlayer(player, input, world, dt, events) {
   if (player.dead) return;
-  const speed = player.hasAxe ? 148 : 132;
+  // Sprinting spends hunger faster: speed now, food later.
+  const sprinting = input.sprint && player.hunger > 12;
+  const speed = (player.hasAxe ? 148 : 132) * (sprinting ? 1.32 : 1);
+  if (sprinting && (input.left || input.right || input.up || input.down)) {
+    player.hunger = Math.max(0, player.hunger - dt * 1.1);
+  }
   let mx = 0;
   let my = 0;
   if (input.left) mx -= 1;

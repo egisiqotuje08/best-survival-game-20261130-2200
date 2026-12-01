@@ -1,6 +1,6 @@
 // Emberfall world: a tile vale of grass, ash drifts, trees, rocks, berry
 // bushes and ember shards. Objects carry hit points and yield resources.
-import { rngInt, rngPick } from './rng.js';
+import { rngInt } from './rng.js';
 
 export const TILE = 32;
 export const WORLD_W = 64;
@@ -100,5 +100,5 @@ export const RESOURCE_NAMES = {
 };
 
 export function resourceLabel(item) {
-  return RESOURCE_NAMES[item] || rngPick(Math.random, [item]);
+  return RESOURCE_NAMES[item] || item;
 }

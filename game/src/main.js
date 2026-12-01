@@ -87,6 +87,8 @@ function handleEvents() {
       audio.hurt();
       camera.shake = 0.7;
     }
+    if (e.type === 'wallHit') audio.wallHit();
+    if (e.type === 'wallDown') addFloater('WALL DOWN', e.x, e.y, '#e8b64c');
     if (e.type === 'wraithDown') {
       addFloater('WRAITH BANISHED', e.x, e.y - 14, '#cfd8ff');
     }
@@ -198,8 +200,8 @@ function stageScene(name) {
   if (name === 'cover') {
     cycleT = DAY_LENGTH + 26;
     world.fires.push({ x: cx + 44, y: cy + 18, phase: 0.4 });
-    world.walls.push({ tx: Math.floor(cx / TILE) - 2, ty: Math.floor(cy / TILE) + 2 });
-    world.walls.push({ tx: Math.floor(cx / TILE) - 1, ty: Math.floor(cy / TILE) + 2 });
+    world.walls.push({ tx: Math.floor(cx / TILE) - 2, ty: Math.floor(cy / TILE) + 2, hp: 4, maxHp: 6 });
+    world.walls.push({ tx: Math.floor(cx / TILE) - 1, ty: Math.floor(cy / TILE) + 2, hp: 6, maxHp: 6 });
     wraiths.push(makeWraith(cx + 128, cy - 42, rng));
     wraiths.push(makeWraith(cx - 168, cy + 26, rng));
     wraiths[0].hp = 2;
@@ -219,8 +221,8 @@ function stageScene(name) {
   } else if (name === 'craft') {
     cycleT = DAY_LENGTH - 7;
     world.fires.push({ x: cx + 40, y: cy + 10, phase: 1.2 });
-    world.walls.push({ tx: Math.floor(cx / TILE) + 2, ty: Math.floor(cy / TILE) + 1 });
-    world.walls.push({ tx: Math.floor(cx / TILE) + 2, ty: Math.floor(cy / TILE) + 2 });
+    world.walls.push({ tx: Math.floor(cx / TILE) + 2, ty: Math.floor(cy / TILE) + 1, hp: 6, maxHp: 6 });
+    world.walls.push({ tx: Math.floor(cx / TILE) + 2, ty: Math.floor(cy / TILE) + 2, hp: 6, maxHp: 6 });
     highlightCraft = 0;
     player.hunger = 48;
     addFloater('CAMPFIRE!', cx, cy - 30, '#ffb347');

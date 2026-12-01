@@ -3,7 +3,7 @@
 export function makeInput(canvas) {
   const input = {
     left: false, right: false, up: false, down: false,
-    gather: false, eat: false, craftIndex: -1,
+    gather: false, eat: false, sprint: false, craftIndex: -1,
     mouseX: 0, mouseY: 0, mouseDown: false, started: false,
   };
   const keys = {
@@ -12,6 +12,7 @@ export function makeInput(canvas) {
   };
   window.addEventListener('keydown', (e) => {
     if (keys[e.code]) input[keys[e.code]] = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.sprint = true;
     if (e.code === 'KeyE' || e.code === 'Space') input.gather = true;
     if (e.code === 'KeyF') input.eat = true;
     if (e.code.startsWith('Digit')) {
@@ -23,6 +24,7 @@ export function makeInput(canvas) {
   });
   window.addEventListener('keyup', (e) => {
     if (keys[e.code]) input[keys[e.code]] = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.sprint = false;
     if (e.code === 'KeyE' || e.code === 'Space') input.gather = false;
     if (e.code === 'KeyF') input.eat = false;
   });

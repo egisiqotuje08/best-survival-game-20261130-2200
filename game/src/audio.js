@@ -30,6 +30,7 @@ export function makeAudio() {
     eat() { tone(300, 0.12, 'sine', 0.1, 420); },
     hurt() { tone(190, 0.18, 'sawtooth', 0.12, 90); },
     wraith() { tone(520, 0.4, 'sine', 0.05, 260); },
+    wallHit() { tone(110, 0.1, 'square', 0.08, 60); },
     dawn() { tone(523, 0.5, 'sine', 0.08, 784); },
   };
 }

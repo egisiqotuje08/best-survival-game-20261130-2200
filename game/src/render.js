@@ -67,6 +67,12 @@ function drawWall(ctx, wall, camera) {
   for (let i = 0; i < 4; i++) ctx.fillRect(sx + 4 + i * 7, sy + 2, 5, 28);
   ctx.fillStyle = '#54381f';
   ctx.fillRect(sx + 2, sy + 14, 28, 4);
+  if (wall.hp !== undefined && wall.hp < wall.maxHp) {
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(sx + 2, sy - 6, 28, 5);
+    ctx.fillStyle = '#e8b64c';
+    ctx.fillRect(sx + 3, sy - 5, 26 * (wall.hp / wall.maxHp), 3);
+  }
 }
 
 function drawObject(ctx, obj, camera, time) {
@@ -388,7 +394,7 @@ export function drawHud(ctx, player, world, day, phase, phaseFrac, highlightCraf
   });
   ctx.font = '12px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(255,246,224,0.85)';
-  ctx.fillText('WASD move · E / click gather · F eat · 1-4 craft', 20, VIEW_H - 14);
+  ctx.fillText('WASD move · Shift sprint · E / click gather · F eat · 1-4 craft', 20, VIEW_H - 14);
   if (player.hasAxe) {
     ctx.fillStyle = '#f2d492';
     ctx.fillText('STONE AXE', 20, 116);

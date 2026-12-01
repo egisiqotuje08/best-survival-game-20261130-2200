@@ -32,7 +32,7 @@ export function craft(player, recipe, world, events) {
     const tx = Math.floor((player.x + player.faceX * 40) / TILE);
     const ty = Math.floor((player.y + player.faceY * 40) / TILE);
     if (!objectAt(world, tx, ty) && !world.walls.some((w) => w.tx === tx && w.ty === ty)) {
-      world.walls.push({ tx, ty });
+      world.walls.push({ tx, ty, hp: 6, maxHp: 6 });
     } else {
       player.bag.wood += 2;
       return false;

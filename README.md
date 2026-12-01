@@ -20,7 +20,8 @@ dark, and hold back the Hollow Wraiths that hunt by night.
 
 ## Controls
 
-WASD / arrows move · E or click gather · F eat · 1–4 craft · R restart after death
+WASD / arrows move · Shift sprint (burns hunger) · E or click gather ·
+F eat · 1–4 craft · R restart after death
 
 ## Run it
 

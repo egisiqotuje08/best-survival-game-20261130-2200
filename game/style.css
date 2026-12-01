@@ -2,7 +2,7 @@ html, body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #14100d;
+  background: radial-gradient(ellipse at 50% 40%, #241a12 0%, #14100d 70%);
 }
 #game {
   position: fixed;
