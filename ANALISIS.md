@@ -118,3 +118,47 @@ Artinya di luar 50 tempat hadiah, band peringkat masih membayar receh — EV sur
 per persentil tipis (8.220 field / $100 pot): nilai nyata hanya di top-50 ($1–$20) +
 band atas ±$0,002–0,016. Prioritas usaha: amankan submit survival malam ini (deadline
 05:00), lalu alokasi usaha utama ke melody (band EV lebih baik: 971 field / $10 / 8 tempat).
+
+## 18. Scan lapangan + gate (1 Des 2026, 20:00–21:30 WIB)
+
+Sumber: GET /rounds/sample (band rank 51–100 ronde 2, 8 entry) + submissions terbaru.
+Delapan entry band 51–100 yang discan (artifact contact sheet diunduh + dilihat):
+
+| Entry | Judul | Ciri menonjol |
+|---|---|---|
+| 01a22fae | Emberwake — The Last Lantern | minimap, lantern-fuel economy, goal 5 malam, hujan |
+| 01a22e99 | Ardent Oscillator | 3 stat, 8 craftable, 7 malam, boss arc, eruption, minimap |
+| 01a2307e | Lamphollow | lantern resource, snare, placement preview, creature bernama |
+| 01a23074 | Lanternwake | lantern + HUD kaya |
+| 01a230f8 | Emberwake | loop lantern standar |
+| 01a22e8f | Immense Mosaic | voxel 3D, art kuat |
+| 01a22e94 | Pi5 Autonomous | warmth management, HUD terpadu |
+| 01a2308c | LASTLIGHT | rescue-beacon quest + win screen RESCUED |
+
+Pola jenuh: tema lantern/ember/fire di hampir semua entry; "gather-craft-wraith" polos
+tanpa goal/endgame kalah di kriteria 2. Kekurangan v1 kita persis itu.
+
+Inovasi v2→v3 (menjawab alasan kalah juri satu per satu):
+- Goal eksplisit "SURVIVE 5 NIGHTS" + pips + win screen (v1: "no visible goal or endgame").
+- 4 readout saling kunci: health, hunger, thirst (trip ke pond), warmth (api/torch/shelter).
+- 8 craftable yang masing-masing menjawab bahaya bernama: campfire (ward), axe (gather),
+  wall (blok), snare (4 dmg + slow), torch (cahaya berjalan), roast (hunger), shelter
+  (warmth/storm), ember blade (damage wraith).
+- 3 boss bernama per malam 3/4/5: Hollow King, Ashmother (shed wraithlet), Cinder Tyrant (charge).
+- Weather ash storm (wraith quicken) + ember eruption (enrage + ember economy).
+- Minimap vale (pond/api/snare/wraith), build preview ghost, tekstur tile (tuft/speckle).
+
+Gate §18.4 (duel GLM-5.3-flash tokenharbor via 9Router, 2 arah, 16 duel vs 8 ref band 51–100,
+image-only simetris karena outline ref owner-only):
+- v1 (4 craft, tanpa goal): WR 0,0625 (1/16), margin/duel −2,44, 1 blowout. GAGAL.
+- v2 (thirst, 6 craft, minimap, boss King, goal): WR 0,25 (4/16), margin/duel −1,125, 0 blowout. GAGAL.
+- v3 (warmth, 8 craft, 3 boss, eruption, tekstur): duel berjalan 21:30 WIB.
+- Duel vs starter house #2 (dengan outline, pre-polish): 2W–0L margin +5/+5.
+
+Prediksi placed (§18.4.6): butuh win rate final ≥0,70 untuk top-50/8.220. Band 51–100 adalah
+lapangan tepat di luar zona bayar; WR pre-judge vs band itu adalah proksi terdekat. v2 0,25
+memprediksi final ≈0,55–0,60 (rank ribuan) — tidak placed. v3 harus mencapai WR ≥0,55 vs band
+51–100 agar prediksi placed masuk akal; gate penuh §18.4 menuntut ≥0,90 + margin ≥2,0.
+EV: pool $100/50 tempat; P(placed) v2 ≈ 0,02 → EV ≈ $0,04; v3 menunggu angka duel.
+Entry lama kita FAILED (execution code 1) — tidak ada entry hidup yang dipertahankan;
+keputusan submit v3 menunggu hasil gate v3 + ACC parent/Bos.

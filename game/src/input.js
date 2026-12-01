@@ -17,7 +17,7 @@ export function makeInput(canvas) {
     if (e.code === 'KeyF') input.eat = true;
     if (e.code.startsWith('Digit')) {
       const n = Number(e.code.slice(5));
-      if (n >= 1 && n <= 4) input.craftIndex = n - 1;
+      if (n >= 1 && n <= 8) input.craftIndex = n - 1;
     }
     input.started = true;
     if (e.code === 'Space') e.preventDefault();

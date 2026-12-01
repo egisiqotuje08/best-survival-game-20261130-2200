@@ -1,13 +1,14 @@
 // Emberfall player: movement, gathering swings, hunger and health.
 // The survivor starts empty-handed; every tool is crafted from the vale.
-import { TILE, isBlocked, nearestGatherable, yieldOf } from './world.js';
+import { TILE, isBlocked, nearestGatherable, yieldOf, tileAt, TILE_WATER } from './world.js';
 
 export function makePlayer(x, y) {
   return {
     x, y, vx: 0, vy: 0, faceX: 1, faceY: 0,
-    hp: 100, maxHp: 100, hunger: 100, maxHunger: 100,
+    hp: 100, maxHp: 100, hunger: 100, maxHunger: 100, thirst: 100, maxThirst: 100,
+    warmth: 100, maxWarmth: 100,
     swing: 0, swingCooldown: 0, hurtFlash: 0, walkPhase: 0,
-    hasAxe: false, dead: false,
+    hasAxe: false, dead: false, torch: 0, hasBlade: false, sheltered: false,
     bag: { wood: 0, stone: 0, berry: 0, cooked: 0, ember: 0 },
   };
 }
@@ -39,9 +40,14 @@ export function updatePlayer(player, input, world, dt, events) {
   player.swingCooldown = Math.max(0, player.swingCooldown - dt);
   player.swing = Math.max(0, player.swing - dt * 3.2);
   player.hurtFlash = Math.max(0, player.hurtFlash - dt * 2.4);
-  // Hunger drains slowly; starving bites health.
+  // Hunger drains slowly; starving bites health. Thirst drains slower
+  // still, but the pond is far from the trees: every drink is a trip.
   player.hunger = Math.max(0, player.hunger - dt * 0.55);
+  player.thirst = Math.max(0, player.thirst - dt * 0.38);
+  player.torch = Math.max(0, player.torch - dt);
   if (player.hunger <= 0) hurtPlayer(player, dt * 2.2, events);
+  if (player.thirst <= 0) hurtPlayer(player, dt * 1.6, events);
+  if (player.warmth <= 0) hurtPlayer(player, dt * 1.2, events);
   if (input.gather && player.swingCooldown <= 0) swingGather(player, world, events);
 }
 
@@ -109,6 +115,22 @@ export function eatFood(player, events) {
   return false;
 }
 
+export function drinkAtPond(player, world, events) {
+  // Standing at the pond's edge with E held: drink deep.
+  const tx = Math.floor(player.x / TILE);
+  const ty = Math.floor(player.y / TILE);
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (tileAt(world, tx + dx, ty + dy) === TILE_WATER) {
+        player.thirst = Math.min(player.maxThirst, player.thirst + 55);
+        events.push({ type: 'drink', x: player.x, y: player.y - 20 });
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function restByFire(player, world, dt) {
   // Fed and warm by a lit fire: health creeps back.
   if (player.hunger < 35 || player.dead) return;
@@ -118,4 +140,20 @@ export function restByFire(player, world, dt) {
       return;
     }
   }
+}
+
+export function updateWarmth(player, world, dt, isNight, storm) {
+  // The vale's cold is a fourth mouth to feed: night drains warmth,
+  // firelight, a torch and a shelter give it back. Ash storms bite.
+  if (player.dead) return;
+  let rate = isNight ? -1.15 : 2.2;
+  if (storm) rate -= 0.85;
+  for (const fire of world.fires) {
+    if (Math.hypot(fire.x - player.x, fire.y - player.y) < 110) rate += 6.5;
+  }
+  if (player.torch > 0) rate += 2.4;
+  for (const shelter of world.shelters) {
+    if (Math.hypot(shelter.x - player.x, shelter.y - player.y) < 70) rate += 3.2;
+  }
+  player.warmth = Math.max(0, Math.min(player.maxWarmth, player.warmth + rate * dt));
 }

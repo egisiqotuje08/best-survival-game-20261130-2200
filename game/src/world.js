@@ -49,7 +49,7 @@ export function generateWorld(rng) {
   place('rock', 46, 3);
   place('bush', 34, 2);
   place('shard', 14, 1);
-  return { tiles, objects, fires: [], walls: [] };
+  return { tiles, objects, fires: [], walls: [], snares: [], shelters: [] };
 }
 
 export function tileAt(world, tx, ty) {

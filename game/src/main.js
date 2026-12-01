@@ -2,14 +2,15 @@
 // walls, and hold back the Hollow Wraiths that hunt by night.
 import { makeRng } from './rng.js';
 import { TILE, WORLD_W, WORLD_H, generateWorld } from './world.js';
-import { makePlayer, updatePlayer, eatFood, restByFire, swingGather } from './player.js';
-import { spawnNightWraiths, updateWraiths, makeWraith } from './enemies.js';
-import { RECIPES, craft } from './crafting.js';
+import { makePlayer, updatePlayer, eatFood, restByFire, swingGather, drinkAtPond, updateWarmth } from './player.js';
+import { spawnNightWraiths, updateWraiths, makeWraith, makeBoss, BOSSES } from './enemies.js';
+import { RECIPES, craft, canCraft, buildTarget } from './crafting.js';
 import { makeInput, consumeCraft, consumeEat } from './input.js';
 import { makeAudio } from './audio.js';
 import {
   VIEW_W, VIEW_H, makeCamera, updateCamera, drawWorld, drawPlayer, drawWraith,
-  drawDarkness, drawAshRain, drawFloaters, drawHud, drawTitle, drawDeath, craftPanelRects,
+  drawDarkness, drawAshRain, drawFloaters, drawHud, drawTitle, drawDeath, drawWin,
+  drawSnares, drawBuildPreview, craftPanelRects,
 } from './render.js';
 
 const canvas = document.getElementById('game');
@@ -45,6 +46,12 @@ let nightSpawned = false;
 let state = shotName ? 'play' : 'title';
 let highlightCraft = -1;
 let announcedPhase = '';
+let storm = false;
+let stormUntil = 0;
+let wonOnce = false;
+let nextEruption = 40;
+world.enrageT = 0;
+world.eruption = null;
 
 for (let i = 0; i < 70; i++) {
   ash.push({ x: rng() * VIEW_W, y: rng() * VIEW_H, v: 12 + rng() * 22, drift: rng() * 6 });
@@ -83,6 +90,14 @@ function handleEvents() {
       audio.eat();
       addFloater(e.cooked ? '+46 FOOD' : '+22 FOOD', e.x, e.y, '#9ad67a');
     }
+    if (e.type === 'drink') {
+      audio.eat();
+      addFloater('+55 WATER', e.x, e.y, '#7ab8e8');
+    }
+    if (e.type === 'snare') {
+      audio.wallHit();
+      addFloater('SNARE SPRUNG! -4', e.x, e.y, '#e8b64c');
+    }
     if (e.type === 'wraithHit') {
       audio.hurt();
       camera.shake = 0.7;
@@ -91,6 +106,14 @@ function handleEvents() {
     if (e.type === 'wallDown') addFloater('WALL DOWN', e.x, e.y, '#e8b64c');
     if (e.type === 'wraithDown') {
       addFloater('WRAITH BANISHED', e.x, e.y - 14, '#cfd8ff');
+    }
+    if (e.type === 'bossDown') {
+      addFloater('THE HOLLOW KING FALLS', e.x, e.y - 30, '#ffb347');
+      audio.dawn();
+    }
+    if (e.type === 'shed') {
+      wraiths.push(makeWraith(e.wx, e.wy, rng, day));
+      addFloater('THE ASHMOTHER SHEDS A WRAITHLET', e.x, e.y, '#c9a8e8');
     }
     if (e.type === 'death') {
       state = 'dead';
@@ -103,8 +126,8 @@ function handleEvents() {
 function update(dt) {
   time += dt;
   for (const p of ash) {
-    p.y += p.v * dt;
-    p.x += Math.sin(time + p.drift) * 6 * dt;
+    p.y += p.v * (storm ? 2.2 : 1) * dt;
+    p.x += (Math.sin(time + p.drift) * 6 - (storm ? 26 : 0)) * dt;
     if (p.y > VIEW_H) { p.y = -4; p.x = rng() * VIEW_W; }
   }
   for (const f of floaters) {
@@ -120,7 +143,18 @@ function update(dt) {
     nightSpawned = false;
     audio.dawn();
     addFloater('DAY ' + day, player.x, player.y - 40, '#ffb347');
+    // Ash storms roll in on some days: wraiths quicken, the vale greys.
+    if (rng() < 0.45) {
+      stormUntil = time + 25 + rng() * 20;
+      addFloater('ASH STORM ROLLS IN', player.x, player.y - 62, '#e8d9b0');
+    }
+    if (day === 6 && !wonOnce) {
+      wonOnce = true;
+      state = 'win';
+      statusEl.textContent = 'Five nights survived. Press Enter to keep going.';
+    }
   }
+  storm = time < stormUntil;
   const [phase] = phaseOf(cycleT);
   if (phase !== announcedPhase) {
     announcedPhase = phase;
@@ -134,9 +168,29 @@ function update(dt) {
   if (isNight && !nightSpawned) {
     nightSpawned = true;
     wraiths = wraiths.concat(spawnNightWraiths(world, player, rng, day));
+    if (day >= 3) addFloater(BOSSES[Math.min(5, day)].name + ' RISES', player.x, player.y - 66, '#ffb347');
+  }
+  // Ember eruptions: a shard vent bursts, embers scatter, wraiths enrage.
+  world.enrageT = Math.max(0, world.enrageT - dt);
+  if (world.eruption) {
+    world.eruption.t -= dt;
+    if (world.eruption.t <= 0) world.eruption = null;
+  } else if (time >= nextEruption) {
+    nextEruption = time + 45 + rng() * 30;
+    const shards = world.objects.filter((o) => o.kind === 'shard');
+    if (shards.length) {
+      const vent = shards[Math.floor(rng() * shards.length)];
+      world.eruption = { x: vent.tx * TILE + 16, y: vent.ty * TILE + 16, t: 12 };
+      world.enrageT = 12;
+      player.bag.ember += 1;
+      addFloater('EMBER ERUPTION! +1 EMBER', world.eruption.x, world.eruption.y - 30, '#ff9a3c');
+      audio.wraith();
+    }
   }
   updatePlayer(player, input, world, dt, events);
+  updateWarmth(player, world, dt, isNight, storm);
   restByFire(player, world, dt);
+  if (input.gather && player.swingCooldown <= 0) drinkAtPond(player, world, events);
   if (consumeEat(input)) eatFood(player, events);
   const craftIdx = consumeCraft(input);
   if (craftIdx >= 0) craft(player, RECIPES[craftIdx], world, events);
@@ -166,18 +220,31 @@ function draw() {
   const shakeY = camera.shake > 0 ? (rng() - 0.5) * camera.shake * 7 : 0;
   const cam = { x: camera.x + shakeX, y: camera.y + shakeY };
   drawWorld(ctx, world, cam, time);
+  drawSnares(ctx, world, cam);
+  if (state === 'play') {
+    const t = buildTarget(player);
+    const free = world.tiles[t.ty * WORLD_W + t.tx] !== 2 &&
+      !world.objects.some((o) => o.tx === t.tx && o.ty === t.ty) &&
+      !world.walls.some((w) => w.tx === t.tx && w.ty === t.ty);
+    const affordable = RECIPES.some((r) => (r.id === 'wall' || r.id === 'snare') && canCraft(player, r, world));
+    if (free && affordable) drawBuildPreview(ctx, player, world, cam);
+  }
   const actors = [
     ...wraiths.map((w) => ({ y: w.y, draw: () => drawWraith(ctx, w, cam, time) })),
     { y: player.y, draw: () => drawPlayer(ctx, player, cam, time) },
   ].sort((a, b) => a.y - b.y);
   for (const a of actors) a.draw();
   drawDarkness(ctx, world, player, cam, nightFactor(cycleT), time);
-  drawAshRain(ctx, ash);
+  drawAshRain(ctx, ash, storm);
   drawFloaters(ctx, floaters, cam);
   const [phase, frac] = phaseOf(cycleT);
-  drawHud(ctx, player, world, day, phase, frac, highlightCraft);
+  drawHud(ctx, player, world, day, phase, frac, highlightCraft, {
+    nights: day - 1, boss: wraiths.find((w) => w.boss) || null, wraiths, storm,
+    eruption: !!world.eruption,
+  });
   if (state === 'title') drawTitle(ctx, time);
   if (state === 'dead') drawDeath(ctx, day, player.bag.ember);
+  if (state === 'win') drawWin(ctx, player.bag.ember);
 }
 
 let last = performance.now();
@@ -198,24 +265,59 @@ function stageScene(name) {
   const cx = player.x;
   const cy = player.y;
   if (name === 'cover') {
+    // Night 4: the Ashmother has come. Torch lit, snare set, ash storm,
+    // an ember vent erupting beyond the palisade.
+    day = 4;
     cycleT = DAY_LENGTH + 26;
+    storm = true;
+    stormUntil = time + 999;
+    player.torch = 41;
+    player.hasBlade = true;
+    player.swing = 0.62;
+    player.x = cx - 34;
+    player.faceX = 1;
+    player.faceY = 0.2;
     world.fires.push({ x: cx + 44, y: cy + 18, phase: 0.4 });
+    world.shelters.push({ x: cx - 120, y: cy + 66 });
+    world.eruption = { x: cx - 240, y: cy - 130, t: 9 };
+    world.enrageT = 9;
     world.walls.push({ tx: Math.floor(cx / TILE) - 2, ty: Math.floor(cy / TILE) + 2, hp: 4, maxHp: 6 });
     world.walls.push({ tx: Math.floor(cx / TILE) - 1, ty: Math.floor(cy / TILE) + 2, hp: 6, maxHp: 6 });
-    wraiths.push(makeWraith(cx + 128, cy - 42, rng));
-    wraiths.push(makeWraith(cx - 168, cy + 26, rng));
-    wraiths[0].hp = 2;
+    world.snares.push({ x: cx + 92, y: cy + 44, sprung: false });
+    const boss = makeBoss(cx + 150, cy - 74, rng, 4);
+    boss.hp = 29;
+    wraiths.push(boss);
+    wraiths.push(makeWraith(cx + 128, cy - 42, rng, 4));
+    wraiths.push(makeWraith(cx - 168, cy + 26, rng, 4));
+    wraiths[1].hp = 2;
     player.hp = 82;
     player.hunger = 64;
-    addFloater('+2 WOOD', cx - 30, cy - 30, '#ffd27a');
+    player.thirst = 58;
+    player.warmth = 62;
+    addFloater('SNARE SPRUNG! -4', cx + 92, cy + 20, '#e8b64c');
   } else if (name === 'day') {
+    // The pond run: thirst makes the vale's far corner matter.
     cycleT = 34;
-    const tree = world.objects.find((o) => o.kind === 'tree');
-    player.x = tree.tx * TILE + 16;
-    player.y = tree.ty * TILE + 60;
+    let minTx = 99;
+    let maxTx = -1;
+    let maxTy = -1;
+    for (let ty = 0; ty < WORLD_H; ty++) {
+      for (let tx = 0; tx < WORLD_W; tx++) {
+        if (world.tiles[ty * WORLD_W + tx] === 2) {
+          minTx = Math.min(minTx, tx);
+          maxTx = Math.max(maxTx, tx);
+          maxTy = Math.max(maxTy, ty);
+        }
+      }
+    }
+    player.x = ((minTx + maxTx) / 2) * TILE;
+    player.y = (maxTy + 1) * TILE + 26;
+    player.faceX = 0;
+    player.faceY = -1;
     camera.x = player.x - VIEW_W / 2;
     camera.y = player.y - VIEW_H / 2;
-    swingGather(player, world, events);
+    player.thirst = 46;
+    drinkAtPond(player, world, events);
     handleEvents();
     player.swing = 0.7;
   } else if (name === 'craft') {
@@ -223,20 +325,31 @@ function stageScene(name) {
     world.fires.push({ x: cx + 40, y: cy + 10, phase: 1.2 });
     world.walls.push({ tx: Math.floor(cx / TILE) + 2, ty: Math.floor(cy / TILE) + 1, hp: 6, maxHp: 6 });
     world.walls.push({ tx: Math.floor(cx / TILE) + 2, ty: Math.floor(cy / TILE) + 2, hp: 6, maxHp: 6 });
-    highlightCraft = 0;
+    world.snares.push({ x: cx - 70, y: cy + 52, sprung: false });
+    world.shelters.push({ x: cx - 130, y: cy - 40 });
+    highlightCraft = 6;
+    player.faceX = -0.7;
+    player.faceY = 0.7;
     player.hunger = 48;
-    addFloater('CAMPFIRE!', cx, cy - 30, '#ffb347');
+    player.thirst = 72;
+    player.warmth = 84;
+    addFloater('LEAN-TO SHELTER!', cx, cy - 30, '#ffb347');
   } else if (name === 'dawn') {
+    // Dawn of day 4: three nights survived, the King banished at first light.
     cycleT = 5;
-    day = 2;
+    day = 4;
     world.fires.push({ x: cx + 38, y: cy + 16, phase: 2.1 });
-    wraiths.push(makeWraith(cx - 120, cy - 60, rng));
-    wraiths.push(makeWraith(cx + 150, cy - 30, rng));
+    world.shelters.push({ x: cx - 110, y: cy + 40 });
+    world.snares.push({ x: cx + 120, y: cy + 60, sprung: true });
+    wraiths.push(makeWraith(cx - 140, cy - 70, rng, 3));
+    wraiths.push(makeWraith(cx + 170, cy - 40, rng, 3));
     wraiths[0].fleeing = true;
-    wraiths[1].hp = 1;
-    player.hp = 54;
+    wraiths[1].fleeing = true;
+    player.hp = 57;
     player.hunger = 88;
+    player.thirst = 66;
     addFloater('WRAITH BANISHED', cx + 60, cy - 40, '#cfd8ff');
+    addFloater('+5 EMBER', cx + 96, cy - 12, '#ffd27a');
   }
   announcedPhase = phaseOf(cycleT)[0];
   for (let i = 0; i < 26; i++) update(1 / 30);
@@ -252,4 +365,5 @@ if (shotName) {
 
 window.addEventListener('keydown', (e) => {
   if (state === 'dead' && e.code === 'KeyR') location.reload();
+  if (state === 'win' && e.code === 'Enter') state = 'play';
 });
